@@ -1,11 +1,13 @@
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
-const inspection = require.resolve("./helpers/syntax-inspection");
+const inspection = require.resolve("../../spec/helpers/syntax-inspection");
 const rootSummary = (editor, types = []) => editor.analyzeSyntax(inspection, "root", { types });
 const scopesAt = (editor, position) => editor.analyzeSyntax(inspection, "scopes", { position });
 
 const packagePath = (name) => {
-  const sibling = path.resolve(__dirname, "..", "..", name);
+  const sibling = path.resolve(__dirname, "../../..", name);
   return fs.existsSync(sibling) ? sibling : name;
 };
 
@@ -17,7 +19,7 @@ describe("CoffeeScript Tree-sitter grammars", () => {
   });
 
   async function openFixture(name) {
-    const editor = await lumine.workspace.open(path.join(__dirname, "fixtures", name));
+    const editor = await lumine.workspace.open(path.join(__dirname, "../../spec/fixtures", name));
     await editor.whenGrammarSettled();
     return editor;
   }
@@ -26,19 +28,19 @@ describe("CoffeeScript Tree-sitter grammars", () => {
     const editor = await openFixture("sample.coffee");
     const root = await rootSummary(editor, ["class_definition"]);
 
-    expect(editor.getGrammar().scopeName).toBe("source.coffee");
-    expect(root.nodes.class_definition.length).toBe(2);
-    expect(await scopesAt(editor, [0, 2])).toContain("comment.line.number-sign.coffee");
-    expect(await scopesAt(editor, [20, 7])).toContain("entity.name.type.class.coffee");
+    assert.equal(editor.getGrammar().scopeName, "source.coffee");
+    assert.equal(root.nodes.class_definition.length, 2);
+    assert.ok((await scopesAt(editor, [0, 2])).includes("comment.line.number-sign.coffee"));
+    assert.ok((await scopesAt(editor, [20, 7])).includes("entity.name.type.class.coffee"));
   });
 
   it("parses Literate CoffeeScript and injects indented code", async () => {
     const editor = await openFixture("sample.litcoffee");
 
-    expect(editor.getGrammar().scopeName).toBe("source.litcoffee");
-    expect((await rootSummary(editor)).hasError).toBe(false);
-    expect(await scopesAt(editor, [0, 1])).toContain("markup.heading.litcoffee");
-    expect(await scopesAt(editor, [4, 5])).toContain("variable.other.coffee");
+    assert.equal(editor.getGrammar().scopeName, "source.litcoffee");
+    assert.equal((await rootSummary(editor)).hasError, false);
+    assert.ok((await scopesAt(editor, [0, 1])).includes("markup.heading.litcoffee"));
+    assert.ok((await scopesAt(editor, [4, 5])).includes("variable.other.coffee"));
   });
 
   it("keeps code after a short HTML comment in Literate CoffeeScript", async () => {
@@ -48,9 +50,9 @@ describe("CoffeeScript Tree-sitter grammars", () => {
       editor.setText("<!-->\n\n    square = (x) -> x * x\n");
       await editor.whenGrammarSettled();
       const root = await rootSummary(editor, ["indented_code_block"]);
-      expect(root.hasError).toBe(false);
-      expect(root.nodes.indented_code_block).toEqual(["    square = (x) -> x * x\n"]);
-      expect(await scopesAt(editor, [2, 5])).toContain("variable.other.coffee");
+      assert.equal(root.hasError, false);
+      assert.deepEqual(root.nodes.indented_code_block, ["    square = (x) -> x * x\n"]);
+      assert.ok((await scopesAt(editor, [2, 5])).includes("variable.other.coffee"));
     } finally {
       editor.destroy();
     }
@@ -58,11 +60,13 @@ describe("CoffeeScript Tree-sitter grammars", () => {
 
   it("routes CoffeeScript aliases to the matching dialect", () => {
     for (const alias of ["coffee", "coffee-script", "coffeescript", "cson"]) {
-      expect(lumine.grammars.treeSitterGrammarForLanguageString(alias)?.scopeName).toBe(
+      assert.equal(
+        lumine.grammars.treeSitterGrammarForLanguageString(alias)?.scopeName,
         "source.coffee",
       );
     }
-    expect(lumine.grammars.treeSitterGrammarForLanguageString("litcoffee")?.scopeName).toBe(
+    assert.equal(
+      lumine.grammars.treeSitterGrammarForLanguageString("litcoffee")?.scopeName,
       "source.litcoffee",
     );
   });
@@ -76,7 +80,7 @@ describe("CoffeeScript Tree-sitter grammars", () => {
         "html = ```html\n<h1>Heading</h1>\n```\njs = `const value = 1;`\npattern = /a+/\n",
       );
       await editor.whenGrammarSettled();
-      expect(await editor.analyzeSyntax(inspection, "injectionScopes")).toEqual([
+      assert.deepEqual(await editor.analyzeSyntax(inspection, "injectionScopes"), [
         "source.js",
         "source.regexp",
         "text.html.basic",

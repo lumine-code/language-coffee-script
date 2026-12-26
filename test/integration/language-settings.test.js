@@ -1,7 +1,8 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("language-coffee-script editing defaults", () => {
   let editor;
   beforeEach(async () => {
-    jasmine.useRealClock();
     await lumine.packages.activatePackage("language-source");
     await lumine.packages.activatePackage("language-coffee-script");
 
@@ -18,15 +19,15 @@ describe("language-coffee-script editing defaults", () => {
     await editor.whenGrammarSettled();
     await editor.toggleLineCommentsForBufferRows(0, editor.getLastBufferRow());
     await editor.whenGrammarSettled();
-    expect(editor.getText()).toBe("<!-- A paragraph. -->");
+    assert.equal(editor.getText(), "<!-- A paragraph. -->");
     await editor.toggleLineCommentsForBufferRows(0, editor.getLastBufferRow());
     await editor.whenGrammarSettled();
-    expect(editor.getText()).toBe("A paragraph.");
+    assert.equal(editor.getText(), "A paragraph.");
   });
 
   it("provides real block delimiters to snippet and comment consumers", async () => {
     const delimiters = await editor.getCommentDelimitersForBufferPosition([0, 0]);
-    expect(delimiters.block).toEqual(["<!--", "-->"]);
+    assert.deepEqual(delimiters.block, ["<!--", "-->"]);
   });
 
   it("keeps hash comments inside injected CoffeeScript code", async () => {
@@ -34,6 +35,6 @@ describe("language-coffee-script editing defaults", () => {
     await editor.whenGrammarSettled();
     await editor.toggleLineCommentsForBufferRows(2, 2);
     await editor.whenGrammarSettled();
-    expect(editor.lineTextForBufferRow(2)).toBe("    # square = (x) -> x * x");
+    assert.equal(editor.lineTextForBufferRow(2), "    # square = (x) -> x * x");
   });
 });
