@@ -1,17 +1,13 @@
-const { describe, beforeEach, afterEach, it } = require("node:test");
+const { describe, beforeEach, it } = require("node:test");
 const assert = require("node:assert/strict");
 describe("Conservative coffee-script indentation", () => {
   let editor;
 
-  beforeEach(async () => {
-    await lumine.packages.activatePackage("language-coffee-script");
-    editor = await lumine.workspace.open();
-    editor.setGrammar(lumine.grammars.grammarForScopeName("source.coffee"));
+  beforeEach(async (t) => {
+    editor = await globalThis.grammarFixtures.open(t, "language-coffee-script", "source.coffee");
     editor.update({ tabLength: 4, softTabs: true });
     await editor.whenGrammarSettled();
   });
-
-  afterEach(() => editor?.destroy());
 
   for (const [name, source, row, columns] of [
     ["an open array", "values = [\n]", 0, 4],
